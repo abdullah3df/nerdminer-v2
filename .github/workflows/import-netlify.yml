@@ -15,76 +15,82 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download exact deploy files and adapt paths for GitHub Pages
+      - name: Download live site files and adapt paths for GitHub Pages
         run: |
           set -euo pipefail
-          BASE="https://classy-cupcake-76391e.netlify.app"
-          FILES=(
-            "apple-touch-icon.png"
-            "assets/aistudio/screenshot_20261021_081044_chrome_678d3cdc.jpg"
-            "assets/charts-BaF3j1eP.js"
-            "assets/firebase-B0c9QVqL.js"
-            "assets/index-BdQj5Yb_.css"
-            "assets/index-Hl9P2Tz5.js"
-            "icon.svg"
-            "index.html"
-            "manifest.json"
-            "manifest.webmanifest"
-            "pwa-192x192.png"
-            "pwa-512x512.png"
-            "pwa-maskable-512x512.png"
-            "registerSW.js"
-            "sw.js"
-            "workbox-835c8c05.js"
-          )
-          for f in "${FILES[@]}"; do
-            mkdir -p "$(dirname "$f")"
-            curl -fsSL --retry 3 "$BASE/$f" -o "$f"
-            test -s "$f"
-            echo "$f $(stat -c%s "$f") bytes"
-          done
-          for f in _headers _redirects; do
-            if curl -fsSL "$BASE/$f" -o "$f" && ! grep -qi '<!doctype html' "$f"; then
-              echo "kept $f"
-            else
-              rm -f "$f"
-              echo "$f is not publicly served; GitHub Pages equivalent is 404.html"
-            fi
-          done
           python3 - <<'PY'
-          import glob, re
-          prefix = b'/nerdminer-v2'
-          repl = [
-              (b'https://classy-cupcake-76391e.netlify.app', b'https://abdullah3df.github.io/nerdminer-v2'),
-              (b'/assets/', prefix + b'/assets/'),
-              (b'/apple-touch-icon.png', prefix + b'/apple-touch-icon.png'),
-              (b'/icon.svg', prefix + b'/icon.svg'),
-              (b'/manifest.webmanifest', prefix + b'/manifest.webmanifest'),
-              (b'/manifest.json', prefix + b'/manifest.json'),
-              (b'/pwa-', prefix + b'/pwa-'),
-              (b'/registerSW.js', prefix + b'/registerSW.js'),
-              (b'/sw.js', prefix + b'/sw.js'),
-              (b'/workbox-', prefix + b'/workbox-'),
-              (b'/index.html', prefix + b'/index.html'),
-          ]
-          paths = ['index.html', 'manifest.json', 'manifest.webmanifest', 'registerSW.js', 'sw.js', 'icon.svg'] + glob.glob('assets/*.js') + glob.glob('assets/*.css')
+          import os, re, urllib.request
+          BASE = 'https://classy-cupcake-76391e.netlify.app'
+          initial = ['index.html','manifest.json','manifest.webmanifest','registerSW.js','sw.js','icon.svg','apple-touch-icon.png','pwa-192x192.png','pwa-512x512.png','pwa-maskable-512x512.png']
+          queue = list(initial)
+          seen = set()
+          pat_assets = re.compile(r'/?(assets/[A-Za-z0-9_.\-/]+\.(?:js|css|jpg|jpeg|png|svg|webp|gif|woff2?))')
+          pat_root = re.compile(r'/?((?:workbox-[A-Za-z0-9_-]+\.js|registerSW\.js|sw\.js|manifest\.(?:json|webmanifest)|icon\.svg|apple-touch-icon\.png|pwa-[A-Za-z0-9_-]+\.png))')
+          pat_rel_chunk = re.compile(r'["\']\./([A-Za-z0-9_-]+-[A-Za-z0-9_-]+\.(?:js|css))["\']')
+          while queue:
+              path = queue.pop(0).lstrip('/')
+              if path in seen:
+                  continue
+              seen.add(path)
+              url = BASE + '/' + path
+              req = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  data = r.read()
+                  ctype = r.headers.get_content_type()
+              if not path.endswith('.html') and data.lstrip().lower().startswith(b'<!doctype html'):
+                  raise SystemExit(f'Referenced file returned HTML instead of asset: {path}')
+              os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+              open(path,'wb').write(data)
+              print(path, len(data), ctype)
+              if path.endswith(('.html','.js','.css','.json','.webmanifest','.svg')):
+                  text = data.decode('utf-8','ignore')
+                  found = set(pat_assets.findall(text)) | set(pat_root.findall(text))
+                  if path.startswith('assets/'):
+                      found |= {'assets/' + m for m in pat_rel_chunk.findall(text)}
+                  for f in sorted(found):
+                      if f not in seen and f not in queue:
+                          queue.append(f)
+          # Remove stale files from an earlier import that are really HTML fallbacks
+          for root, dirs, files in os.walk('assets'):
+              for name in files:
+                  p = os.path.join(root, name)
+                  if open(p,'rb').read(64).lstrip().lower().startswith(b'<!doctype html'):
+                      print('removing stale HTML fallback', p)
+                      os.remove(p)
+          print('downloaded', len(seen), 'files:', sorted(seen))
+          PY
+          python3 - <<'PY'
+          import glob, os, re
+          # Rewrite root-absolute references for the /nerdminer-v2/ project path,
+          # only where they start a quoted/url value (avoids touching ./assets/)
+          targets = ['assets/','apple-touch-icon.png','icon.svg','manifest.webmanifest','manifest.json','pwa-','registerSW.js','sw.js','workbox-','index.html']
+          paths = ['index.html','manifest.json','manifest.webmanifest','registerSW.js','sw.js','icon.svg'] + glob.glob('assets/*.js') + glob.glob('assets/*.css')
           for path in paths:
-              data = open(path, 'rb').read()
+              if not os.path.exists(path):
+                  continue
+              data = open(path,'rb').read()
               orig = data
-              for a, b in repl:
-                  data = data.replace(a, b)
-              # Manifest start_url/scope and service-worker scope at site root
+              data = data.replace(b'https://classy-cupcake-76391e.netlify.app', b'https://abdullah3df.github.io/nerdminer-v2')
+              for t in targets:
+                  for q in [b'"', b"'", b'`', b'(']:
+                      data = data.replace(q + b'/' + t.encode(), q + b'/nerdminer-v2/' + t.encode())
               data = re.sub(rb'("(?:start_url|scope)"\s*:\s*")/(")', rb'\g<1>/nerdminer-v2/\g<2>', data)
               data = re.sub(rb"(scope\s*:\s*['\"])/(['\"])", rb'\g<1>/nerdminer-v2/\g<2>', data)
               data = re.sub(rb'(<base[^>]+href=["\'])/(["\'])', rb'\g<1>/nerdminer-v2/\g<2>', data)
               if data != orig:
-                  open(path, 'wb').write(data)
+                  open(path,'wb').write(data)
                   print('rewrote paths in', path)
+          # Verify every local asset referenced by index.html exists
+          html = open('index.html').read()
+          refs = re.findall(r'(?:src|href)="/nerdminer-v2/([^"]+)"', html)
+          print('index refs:', refs)
+          missing = [r for r in refs if not os.path.exists(r)]
+          if missing:
+              raise SystemExit(f'Missing referenced files: {missing}')
           PY
           cp index.html 404.html
           touch .nojekyll
-          ls -la
-          find assets -type f -exec ls -l {} +
+          find . -path ./.git -prune -o -type f -print | sort
       - name: Commit imported site
         run: |
           git config user.name "github-actions[bot]"
@@ -93,6 +99,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "Import NerdMiner v2 site from Netlify for GitHub Pages"
+            git commit -m "Import live NerdMiner v2 site from Netlify for GitHub Pages"
             git push
           fi

@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "NerdMiner Pro – Solo Bitcoin Terminal",
+  "short_name": "NerdMiner",
+  "description": "WebAssembly & WebGPU Solo Bitcoin Lottery Miner, BlockClock Desk Appliance & Cryptographic Observatory.",
+  "categories": ["finance", "utilities", "productivity"],
+  "start_url": "/nerdminer-v2/",
+  "scope": "/nerdminer-v2/",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "/nerdminer-v2/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/nerdminer-v2/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/nerdminer-v2/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

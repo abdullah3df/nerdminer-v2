@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/nerdminer-v2/sw.js', { scope: '/nerdminer-v2/' })})}

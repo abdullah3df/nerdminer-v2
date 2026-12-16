@@ -1,0 +1,98 @@
+name: Import site from Netlify
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/import-netlify.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact deploy files and adapt paths for GitHub Pages
+        run: |
+          set -euo pipefail
+          BASE="https://classy-cupcake-76391e.netlify.app"
+          FILES=(
+            "apple-touch-icon.png"
+            "assets/aistudio/screenshot_20261021_081044_chrome_678d3cdc.jpg"
+            "assets/charts-BaF3j1eP.js"
+            "assets/firebase-B0c9QVqL.js"
+            "assets/index-BdQj5Yb_.css"
+            "assets/index-Hl9P2Tz5.js"
+            "icon.svg"
+            "index.html"
+            "manifest.json"
+            "manifest.webmanifest"
+            "pwa-192x192.png"
+            "pwa-512x512.png"
+            "pwa-maskable-512x512.png"
+            "registerSW.js"
+            "sw.js"
+            "workbox-835c8c05.js"
+          )
+          for f in "${FILES[@]}"; do
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL --retry 3 "$BASE/$f" -o "$f"
+            test -s "$f"
+            echo "$f $(stat -c%s "$f") bytes"
+          done
+          for f in _headers _redirects; do
+            if curl -fsSL "$BASE/$f" -o "$f" && ! grep -qi '<!doctype html' "$f"; then
+              echo "kept $f"
+            else
+              rm -f "$f"
+              echo "$f is not publicly served; GitHub Pages equivalent is 404.html"
+            fi
+          done
+          python3 - <<'PY'
+          import glob, re
+          prefix = b'/nerdminer-v2'
+          repl = [
+              (b'https://classy-cupcake-76391e.netlify.app', b'https://abdullah3df.github.io/nerdminer-v2'),
+              (b'/assets/', prefix + b'/assets/'),
+              (b'/apple-touch-icon.png', prefix + b'/apple-touch-icon.png'),
+              (b'/icon.svg', prefix + b'/icon.svg'),
+              (b'/manifest.webmanifest', prefix + b'/manifest.webmanifest'),
+              (b'/manifest.json', prefix + b'/manifest.json'),
+              (b'/pwa-', prefix + b'/pwa-'),
+              (b'/registerSW.js', prefix + b'/registerSW.js'),
+              (b'/sw.js', prefix + b'/sw.js'),
+              (b'/workbox-', prefix + b'/workbox-'),
+              (b'/index.html', prefix + b'/index.html'),
+          ]
+          paths = ['index.html', 'manifest.json', 'manifest.webmanifest', 'registerSW.js', 'sw.js', 'icon.svg'] + glob.glob('assets/*.js') + glob.glob('assets/*.css')
+          for path in paths:
+              data = open(path, 'rb').read()
+              orig = data
+              for a, b in repl:
+                  data = data.replace(a, b)
+              # Manifest start_url/scope and service-worker scope at site root
+              data = re.sub(rb'("(?:start_url|scope)"\s*:\s*")/(")', rb'\g<1>/nerdminer-v2/\g<2>', data)
+              data = re.sub(rb"(scope\s*:\s*['\"])/(['\"])", rb'\g<1>/nerdminer-v2/\g<2>', data)
+              data = re.sub(rb'(<base[^>]+href=["\'])/(["\'])', rb'\g<1>/nerdminer-v2/\g<2>', data)
+              if data != orig:
+                  open(path, 'wb').write(data)
+                  print('rewrote paths in', path)
+          PY
+          cp index.html 404.html
+          touch .nojekyll
+          ls -la
+          find assets -type f -exec ls -l {} +
+      - name: Commit imported site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Import NerdMiner v2 site from Netlify for GitHub Pages"
+            git push
+          fi

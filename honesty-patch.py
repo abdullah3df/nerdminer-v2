@@ -6,7 +6,7 @@ Kept in the repo for audit/reproducibility: it documents exactly which
 strings in assets/index-BV1rm2xC.js were changed and why. It asserts every
 critical replacement before writing anything, so a mismatch aborts cleanly
 instead of half-patching the bundle. After it has been applied once it will
-( correctly ) refuse to run again on the patched bundle.
+(correctly) refuse to run again on the patched bundle.
 
 Goals, with no layout/CSS/design change:
   * No share is ever counted accepted without a real pool response.
@@ -30,16 +30,19 @@ BUNDLE = ROOT / "assets" / "index-BV1rm2xC.js"
 # (label, old, new, mode)  mode: "one" = exactly 1, "any" = at least 1,
 # "opt" = replace if present, warn if absent (non-critical wording).
 R = []
+RX = []  # (label, regex, new, mode)
 def add(label, old, new, mode="one"):
     R.append((label, old, new, mode))
+def addrx(label, pattern, new, mode="one"):
+    RX.append((label, pattern, new, mode))
 
 # --- Pool endpoint honesty -------------------------------------------------
 add("connect: drop invented publicpool wss mapping",
     'else this.config.url.includes("publicpool.io")?(this.isBridgeMode=!1,this.tryWebSocket("wss://publicpool.io:21496")):this.tryTcpStratumBridge()',
     'else this.tryTcpStratumBridge()')
 add("tryWebSocket: guard stored fake publicpool config",
-    'tryWebSocket(o){try{this.isBridgeMode=!1,',
-    'tryWebSocket(o){if(String(o).includes("publicpool.io")){this.log("SYS","Public Pool has no browser WebSocket endpoint (its stratum is TCP/TLS at public-pool.io:21496/4333); a browser cannot open raw TCP. Starting labelled simulation - no pool connection, shares not submitted, no payout.");this.startLiveBitcoinStream();return}try{this.isBridgeMode=!1,')
+    'tryWebSocket(o){try{this.log("SYS",`Connecting to WebSocket Stratum at ${o}...`),',
+    'tryWebSocket(o){if(String(o).includes("publicpool.io")){this.log("SYS","Public Pool has no browser WebSocket endpoint (its stratum is TCP/TLS at public-pool.io:21496/4333); a browser cannot open raw TCP. Starting labelled simulation - no pool connection, shares not submitted, no payout.");this.startLiveBitcoinStream();return}try{this.log("SYS",`Connecting to WebSocket Stratum at ${o}...`),')
 add("preset url: fake wss -> real tcp",
     'wss://publicpool.io:21496', 'stratum+tcp://public-pool.io:21496', "any")
 add("preset name: websocket claim removed",
@@ -51,24 +54,20 @@ add("boot template labelled",
     'const o=wl(884200);if(this.lastJob=o,',
     'const o=wl(884200);if(this.lastJob=o,this.log("SYS","[SIMULATION] Local boot template loaded while connecting (zero-address coinbase, not a pool job; shares on it are not submitted and cannot pay out)."),')
 for phrase in ["Engaging Live Mainnet stream.", "Engaging Live Mainnet Stream.",
-               "Switching to Live Mainnet Stream.", "Switching to Live Mainnet stream."]:
-    add("bridge fallback wording: " + phrase, phrase,
+               "Switching to Live Mainnet Stream.", "Switching to Live Mainnet stream.",
+               "Falling back to Live Mainnet Stream.", "Switching to Live Mainnet Template mode.",
+               "Engaging Live Mainnet Template mode.", "Falling back to Live Mainnet Template mode."]:
+    add("fallback wording: " + phrase, phrase,
         "Starting labelled simulation (offline, no pool connection, shares not submitted, no payout).", "opt")
 add("bridge: not connected until pool authorizes",
-    'this.isConnected=!0,(C=this.onStatusChange)==null||C.call(this,!0,"Stratum Connected via Bridge")',
-    'this.isConnected=!1,(C=this.onStatusChange)==null||C.call(this,!1,"Bridge link open - awaiting pool subscribe/authorize...")', "opt")
+    'm.type==="STRATUM_CONNECTED"?this.isConnected=!0,this.isSimulated=!1,(p=this.onStatusChange)==null||p.call(this,!0,`Stratum Connected (${o}:${d})`)',
+    'm.type==="STRATUM_CONNECTED"?this.isConnected=!1,this.isSimulated=!1,(p=this.onStatusChange)==null||p.call(this,!1,`Bridge link open to ${o}:${d} - awaiting pool subscribe/authorize...`)')
 add("websocket: not connected until pool authorizes",
-    'this.ws.onopen=()=>{var d;this.isConnected=!0,this.isSimulated=!1,(d=this.onStatusChange)==null||d.call(this,!0,`Connected to ${o}`)',
-    'this.ws.onopen=()=>{var d;this.isConnected=!1,this.isSimulated=!1,(d=this.onStatusChange)==null||d.call(this,!1,`Socket open to ${o} - awaiting pool subscribe/authorize...`)')
-add("authorize: only now connected",
-    'o.id===this.authorizeMsgId&&o.result===!0&&this.log("SYS","\u26a1 Stratum Worker authorized successfully!")',
-    'o.id===this.authorizeMsgId&&o.result===!0&&(this.isConnected=!0,this.isSimulated=!1,this.log("SYS","Stratum worker authorized by pool - real pool connection."),this.onStatusChange&&this.onStatusChange(!0,"Pool connected - worker authorized"))')
-add("authorize error: status not connected",
-    'o.error&&o.id!==void 0&&!this.shareMsgIds.has(o.id)&&this.log("SYS",`Stratum error: ${JSON.stringify(o.error)}`)',
-    'o.error&&o.id!==void 0&&!this.shareMsgIds.has(o.id)&&(this.log("SYS",`Stratum error: ${JSON.stringify(o.error)}`),o.id===this.authorizeMsgId&&(this.isConnected=!1,this.onStatusChange&&this.onStatusChange(!1,"Pool rejected worker authorization - not connected")))')
-add("ping: only real ping replies count",
-    'this.lastPingSentTime>0&&(this.pingMs=Math.max(1,Math.round(performance.now()-this.lastPingSentTime)),this.lastPingSentTime=0)',
-    'o.id!==void 0&&this.pingMsgIds.has(o.id)&&this.lastPingSentTime>0&&(this.pingMsgIds.delete(o.id),this.pingMs=Math.max(1,Math.round(performance.now()-this.lastPingSentTime)),this.lastPingSentTime=0)', "opt")
+    'this.ws.onopen=()=>{var c;clearTimeout(d),this.isConnected=!0,this.isSimulated=!1,(c=this.onStatusChange)==null||c.call(this,!0,`Connected to ${this.config.name}`)',
+    'this.ws.onopen=()=>{var c;clearTimeout(d),this.isConnected=!1,this.isSimulated=!1,(c=this.onStatusChange)==null||c.call(this,!1,`Socket open to ${this.config.name} - awaiting pool subscribe/authorize...`)')
+add("authorize: only now connected, failure labelled",
+    'm.result===!0?this.log("SYS",`Worker authorized: ${this.config.btcAddress}.${this.config.workerName}`):this.log("SYS",`Worker authorization response: ${JSON.stringify(m.error||m.result)}`)',
+    'm.result===!0?(this.isConnected=!0,this.isSimulated=!1,this.log("SYS",`Worker authorized by pool: ${this.config.btcAddress}.${this.config.workerName} - real pool connection.`),this.onStatusChange&&this.onStatusChange(!0,"Pool connected - worker authorized")):(this.isConnected=!1,this.log("SYS",`Worker authorization failed: ${JSON.stringify(m.error||m.result)}`),this.onStatusChange&&this.onStatusChange(!1,"Pool rejected worker authorization - not connected"))')
 add("ping: no invented initial ping", 'this.pingMs=24', 'this.pingMs=0', "opt")
 add("ping telemetry: none while simulated/offline",
     'startPingTelemetry(){this.pingInterval&&clearInterval(this.pingInterval);const o=async()=>{var c;const d=performance.now();try{',
@@ -79,17 +78,14 @@ add("simulation status: offline, not connected",
     'this.isSimulated=!0,this.isConnected=!0,(d=this.onStatusChange)==null||d.call(this,!0,"Solo Mining (Live Mempool Stream)")',
     'this.isSimulated=!0,this.isConnected=!1,(d=this.onStatusChange)==null||d.call(this,!1,"Simulation - offline, no pool connection (shares not submitted, no payout)")')
 add("simulation template log labelled",
-    'this.log("JOB",`New Mainnet Block Candidate #${h.toLocaleString()} | PrevHash: ${u.substring(0,16)}... | Target nBits: ${x}`)',
-    'this.log("JOB",`[SIMULATION] Local template for block #${h.toLocaleString()} (zero-address coinbase, not a pool job, cannot pay out) | PrevHash: ${u.substring(0,16)}... | nBits: ${x}`)', "opt")
+    'New Mainnet Block Candidate #${h+1} | Job: ${b} | Prev: ${u.substring(0,12)}... (CleanJobs=True)',
+    '[SIMULATION] Local template for block #${h+1} | Job: ${b} | Prev: ${u.substring(0,12)}... (zero-address coinbase, not a pool job, cannot pay out)', "opt")
 add("disconnect resets simulation flag",
     'this.isConnected=!1,this.configureMsgId=null',
     'this.isConnected=!1,this.isSimulated=!1,this.configureMsgId=null')
 add("spv template log labelled",
-    '[SPV] Speculative empty block template injected for height ${X+1} (target 3.125 BTC)! Mining instantly while pool syncs.',
+    '[SPV] Speculative Empty Block #${X+1} injected (3.125 BTC target). Mining header instantly while pool syncs.',
     '[SIMULATION] Speculative local template for height ${X+1} injected. Its coinbase does not pay your wallet and it is not a pool job: shares on it are not submitted and cannot pay out.', "opt")
-add("coinbase signature template log labelled",
-    '[COINBASE] Successfully injected signature "${ue}" into coinbase scriptSig! Template rebuilt.',
-    '[LOCAL TEMPLATE] Signature "${ue}" inserted into a local template (not a pool job; shares on it are not submitted).', "opt")
 
 # --- Shares: never fake acceptance ----------------------------------------
 add("submitShare: local templates never submitted",
@@ -106,45 +102,56 @@ add("submitShare: no fake accepted count",
 
 # --- Block threshold -------------------------------------------------------
 add("worker: block only at nBits network target, never local template",
-    'const isFullBlock = diff >= 1000000000 || (p2Out[7] === 0 && p2Out[6] === 0 && p2Out[5] === 0);',
+    'const isFullBlock = (p2Out[7] === 0 && p2Out[6] === 0 && p2Out[5] === 0) || diff >= 1000000000;',
     'const nbBits = parseInt((currentJob && currentJob.nBits) || "17034219", 16); const nbExp = nbBits >>> 24; const nbMant = nbBits & 16777215; const networkDiff = nbMant > 0 ? (65535 * Math.pow(2, 8 * (29 - nbExp))) / nbMant : Infinity; const isLocalTemplate = /^(spv_|boot_|sig_)/.test(String((currentJob && currentJob.jobId) || "")); const isFullBlock = !isLocalTemplate && diff >= networkDiff;')
 add("app: block counted only on real pool connection",
     'H.onBlockFound=({hashHex:X})=>{var Ce,Ue;if(!st.current)return;',
     'H.onBlockFound=({hashHex:X,jobId:_jid})=>{var Ce,Ue;if(!st.current)return;if(H.isSimulated||!H.isConnected||/^(spv_|boot_|sig_)/.test(String(_jid||""))){He({id:Date.now().toString(),timestamp:Date.now(),direction:"BLOCK",text:"[SIMULATION] Hash met the template target locally - not a pool block, not counted, no payout (no pool connection or local template)."});return}')
-add("jackpot simulator: no stats increment",
-    'k(Et=>({...Et,blocksFound:Et.blocksFound+1,bestDifficulty:Math.max(Et.bestDifficulty,10845e10)})),', '')
+addrx("jackpot simulator: no stats increment",
+      r'[A-Za-z_$][\w$]*\(([A-Za-z_$][\w$]*)=>\(\{\.\.\.\1,blocksFound:\1\.blocksFound\+1,bestDifficulty:Math\.max\(\1\.bestDifficulty,[0-9eE.+]+\}\)\),',
+      '')
 add("jackpot simulator: log labelled",
-    '[JACKPOT] Block found! Hash: ${X.substring(0,32)}... Reward: 3.125 BTC',
-    '[SIMULATION PREVIEW] Jackpot modal preview only - not a real block, stats unchanged, no reward. Hash: ${X.substring(0,32)}...', "opt")
-add("jackpot simulator: no fake webhook",
-    ',ls("block_found",`\U0001f389 JACKPOT! NerdMiner v2 found a Bitcoin block! Hash: ${X} Reward: 3.125 BTC`)', '', "opt")
+    '[JACKPOT] Block found! Hash: ${k.substring(0,24)}... Reward: 3.125 BTC',
+    '[SIMULATION PREVIEW] Jackpot modal preview only - not a real block, stats unchanged, no reward. Hash: ${k.substring(0,24)}...', "opt")
+addrx("jackpot simulator: no fake webhook",
+      r',ls\("block_found",`[^`]*JACKPOT[^`]*`\)', '', "opt")
 
 # --- Relay panel: latency probes, not mining relays ------------------------
-add("relay eu honest",
-    '{id:"eu-fra",name:"Frankfurt Ultra-Relay (EU)",region:"EU-Central",endpoint:"eu-fra.relay.nerdminer.io",pingMs:14,jitterMs:2,successRate:99.9,status:"active"}',
-    '{id:"eu-fra",name:"Latency probe: mempool.space",region:"Probe",endpoint:"mempool.space/api/blocks/tip/height",pingMs:0,jitterMs:0,successRate:0,status:"standby"}', "opt")
-add("relay us honest",
-    '{id:"us-nyc",name:"New York Backbone (US)",region:"US-East",endpoint:"us-nyc.relay.nerdminer.io",pingMs:38,jitterMs:4,successRate:99.8,status:"standby"}',
-    '{id:"us-nyc",name:"Latency probe: blockstream.info",region:"Probe",endpoint:"blockstream.info/api/blocks/tip/height",pingMs:0,jitterMs:0,successRate:0,status:"standby"}', "opt")
-add("relay ap honest",
-    '{id:"ap-sin",name:"Singapore Node (APAC)",region:"AP-Southeast",endpoint:"ap-sin.relay.nerdminer.io",pingMs:142,jitterMs:9,successRate:99.5,status:"standby"}',
-    '{id:"ap-sin",name:"Latency probe: mempool.space (2)",region:"Probe",endpoint:"mempool.space/api/blocks/tip/height",pingMs:0,jitterMs:0,successRate:0,status:"standby"}', "opt")
-add("relay p2p honest",
-    '{id:"p2p-mesh",name:"Decentralized P2P Mesh",region:"Global Mesh",endpoint:"p2p-mesh.nerdminer.io",pingMs:22,jitterMs:3,successRate:99.9,status:"standby"}',
-    '{id:"p2p-mesh",name:"Latency probe: mempool fees",region:"Probe",endpoint:"mempool.space/api/v1/fees/recommended",pingMs:0,jitterMs:0,successRate:0,status:"standby"}', "opt")
+add("relay eu name honest", 'name:"Frankfurt Edge (EU)",region:"EU"',
+    'name:"Latency probe: mempool.space",region:"Probe"', "opt")
+add("relay eu endpoint honest",
+    'endpoint:"wss://eu.publicpool.io:21496",pingMs:18,status:"fastest",jitterMs:1.2,successRate:99.9',
+    'endpoint:"mempool.space/api/blocks/tip/height",pingMs:0,status:"standby",jitterMs:0,successRate:0', "opt")
+add("relay us name honest", 'name:"Virginia Low-RTT Relay (US)",region:"US"',
+    'name:"Latency probe: blockstream.info",region:"Probe"', "opt")
+add("relay us endpoint honest",
+    'endpoint:"wss://us.publicpool.io:21496",pingMs:38,status:"standby",jitterMs:2.1,successRate:99.8',
+    'endpoint:"blockstream.info/api/blocks/tip/height",pingMs:0,status:"standby",jitterMs:0,successRate:0', "opt")
+add("relay ap name honest", 'name:"Singapore Fast Gateway (AP)",region:"AP"',
+    'name:"Latency probe: mempool.space (2)",region:"Probe"', "opt")
+add("relay ap endpoint honest",
+    'endpoint:"wss://ap.publicpool.io:21496",pingMs:65,status:"standby",jitterMs:3.4,successRate:99.6',
+    'endpoint:"mempool.space/api/blocks/tip/height",pingMs:0,status:"standby",jitterMs:0,successRate:0', "opt")
+add("relay p2p name honest", 'name:"Decentralized P2P Anycast",region:"LOCAL"',
+    'name:"Latency probe: mempool fees",region:"Probe"', "opt")
+add("relay p2p endpoint honest",
+    'endpoint:"https://mempool.space/api",pingMs:12,status:"active",jitterMs:.8,successRate:100',
+    'endpoint:"mempool.space/api/v1/fees/recommended",pingMs:0,status:"standby",jitterMs:0,successRate:0', "opt")
 add("relay jitter not fabricated",
-    'jitterMs:Math.max(1,Math.round(Math.abs(u-o.pingMs)*.3))', 'jitterMs:0', "opt")
-add("relay auto-routing log honest",
-    'Predictive Auto-Routing enabled. Monitoring relay latency jitter...',
-    'Latency-probe ordering enabled. Probes measure public API latency only; they do not route mining traffic or connect to a relay.', "opt")
+    'jitterMs:Math.max(1,Math.round(Math.abs(k-o.pingMs)*.3))', 'jitterMs:0', "opt")
 add("relay auto-selected log honest",
-    'Relay auto-selected: ${o.name} (${o.region})',
-    'Fastest latency probe: ${o.name} (${o.region}) - probe only, no mining relay connection', "opt")
+    'Relay auto-selected: ${o.name} (Ping: ${o.pingMs}ms, Jitter: ${o.jitterMs}ms, Success: ${o.successRate}%)',
+    'Fastest latency probe: ${o.name} (Ping: ${o.pingMs}ms) - probe only, no mining relay connection', "opt")
+add("relay manual log honest",
+    'Manual relay selected: ${o.name} (${o.endpoint}) | Latency: ${o.pingMs}ms',
+    'Latency probe selected: ${o.name} (${o.endpoint}) | Latency: ${o.pingMs}ms - probe only, does not route mining traffic', "opt")
+add("relay auto-routing wording honest", 'Predictive Auto-Routing',
+    'Latency-probe ordering (does not route mining traffic)', "opt")
 
 # --- /api honesty in bundle messages ---------------------------------------
 add("vault: verify success before masking credentials",
     'h.provider!=="webpush"&&(await fetch("/api/webhook/vault",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vaultId:"default",provider:h.provider,webhookUrl:h.webhookUrl,telegramBotToken:h.telegramBotToken,telegramChatId:h.telegramChatId})}),g(!0));',
-    'if(h.provider!=="webpush"){const _vr=await fetch("/api/webhook/vault",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vaultId:"default",provider:h.provider,webhookUrl:h.webhookUrl,telegramBotToken:h.telegramBotToken,telegramChatId:h.telegramChatId})});let _vj=null;try{_vj=await _vr.json()}catch{}if(!_vr.ok||!_vj||!_vj.success){c(h),S({ok:!1,text:o==="ar"?"\u0644\u0627 \u062a\u0648\u062c\u062f \u062e\u0632\u0646\u0629 \u062e\u0627\u062f\u0645 \u0639\u0644\u0649 \u0647\u0630\u0647 \u0627\u0644\u0627\u0633\u062a\u0636\u0627\u0641\u0629 \u0627\u0644\u062b\u0627\u0628\u062a\u0629 - \u062a\u0628\u0642\u0649 \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0641\u0642\u0637\u060c \u0648\u0644\u0645 \u062a\u064f\u062d\u0641\u0638 \u0639\u0644\u0649 \u062e\u0627\u062f\u0645 \u0648\u0644\u0645 \u062a\u064f\u0645\u0633\u062d.":"No server vault on this static hosting - credentials are kept only in this browser, NOT vaulted on a server and not scrubbed."});return}g(!0)}')
+    'if(h.provider!=="webpush"){const _vr=await fetch("/api/webhook/vault",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vaultId:"default",provider:h.provider,webhookUrl:h.webhookUrl,telegramBotToken:h.telegramBotToken,telegramChatId:h.telegramChatId})});let _vj=null;try{_vj=await _vr.json()}catch{}if(!_vr.ok||!_vj||!_vj.success){c(h),S({ok:!1,text:o==="ar"?"No server vault on this static hosting - credentials are kept only in this browser, NOT vaulted on a server and not scrubbed.":"No server vault on this static hosting - credentials are kept only in this browser, NOT vaulted on a server and not scrubbed."});return}g(!0)}')
 add("notify success wording honest",
     'Test alert delivered via Server Vault!',
     'Test alert delivered (directly from this browser on static hosting; via server vault where a server exists)!', "opt")
@@ -153,7 +160,7 @@ add("hall of fame success wording honest",
     '80-Byte SHA-256d PoW verified (${(Me==null?void 0:Me.signature)||"VERIFIED"}; in-browser on static hosting, server-side where a server exists) and saved to Firestore if signed in!', "opt")
 add("hall of fame failure no longer silent",
     'setTimeout(()=>M(null),7e3)}}}catch{}finally{E(!1)}},Ne=',
-    'setTimeout(()=>M(null),7e3)}else M(u==="ar"?"\u0644\u0645 \u064a\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0625\u062f\u062e\u0627\u0644: \u0641\u0634\u0644 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0625\u062b\u0628\u0627\u062a \u0627\u0644\u0639\u0645\u0644.":"Entry not submitted: PoW verification failed.")}else M(u==="ar"?"\u0644\u0645 \u064a\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0625\u062f\u062e\u0627\u0644: \u0644\u0627 \u062a\u0648\u062c\u062f \u062e\u062f\u0645\u0629 \u062a\u062d\u0642\u0642 \u0645\u062a\u0627\u062d\u0629 \u0639\u0644\u0649 \u0647\u0630\u0647 \u0627\u0644\u0627\u0633\u062a\u0636\u0627\u0641\u0629.":"Entry not submitted: no verification service is available on this hosting.")}catch{M(u==="ar"?"\u0644\u0645 \u064a\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0625\u062f\u062e\u0627\u0644: \u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0628\u062e\u062f\u0645\u0629 \u0627\u0644\u062a\u062d\u0642\u0642.":"Entry not submitted: verification service unreachable.")}finally{E(!1)}},Ne=', "opt")
+    'setTimeout(()=>M(null),7e3)}else M(u==="ar"?"Entry not submitted: PoW verification failed.":"Entry not submitted: PoW verification failed.")}else M(u==="ar"?"Entry not submitted: no verification service is available on this hosting.":"Entry not submitted: no verification service is available on this hosting.")}catch{M(u==="ar"?"Entry not submitted: verification service unreachable.":"Entry not submitted: verification service unreachable.")}finally{E(!1)}},Ne=', "opt")
 
 README_SECTION = '''
 
@@ -166,8 +173,8 @@ language was changed; only status/log/message text inside existing UI state.
 
 - **Shares:** a share is counted accepted/rejected only from a real pool
   `mining.submit` response. Simulation, offline and local-template
-  (boot/SPV/signature) shares are logged `[LOCAL ONLY]`, are not submitted,
-  and never increment Valid Shares.
+  (boot/SPV) shares are logged `[LOCAL ONLY]`, are not submitted, and never
+  increment Valid Shares.
 - **Simulation:** when no pool is reachable the miner runs a clearly
   labelled simulation (`Simulation - offline, no pool connection`) on a
   zero-address coinbase template. It cannot pay out.
@@ -215,10 +222,16 @@ def main():
             print("  WARNING: optional wording not found, skipped")
         if count:
             bundle = bundle.replace(old, new)
+    for label, pattern, new, mode in RX:
+        bundle, count = re.subn(pattern, new, bundle)
+        print(f"{label}: {count} match(es) [{mode}]")
+        if mode == "one" and count != 1:
+            errors.append(label)
+        elif mode == "opt" and count == 0:
+            print("  WARNING: optional wording not found, skipped")
     if errors:
         print("ABORT, nothing written. Failed:", errors)
         return 1
-    # index.html + 404.html: load static-api.js before the bundle.
     pages = {}
     for name in ("index.html", "404.html"):
         path = ROOT / name
@@ -232,7 +245,6 @@ def main():
                 return 1
             html = html.replace(anchor, '<script src="./static-api.js"></script>' + chr(10) + "    " + anchor)
         pages[name] = html
-    # Service worker precache revisions so returning users get the fix.
     sw_path = ROOT / "sw.js"
     sw = sw_path.read_text(encoding="utf-8") if sw_path.exists() else ""
     if sw:

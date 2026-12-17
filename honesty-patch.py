@@ -60,8 +60,8 @@ for phrase in ["Engaging Live Mainnet stream.", "Engaging Live Mainnet Stream.",
     add("fallback wording: " + phrase, phrase,
         "Starting labelled simulation (offline, no pool connection, shares not submitted, no payout).", "opt")
 add("bridge: not connected until pool authorizes",
-    'm.type==="STRATUM_CONNECTED"?this.isConnected=!0,this.isSimulated=!1,(p=this.onStatusChange)==null||p.call(this,!0,`Stratum Connected (${o}:${d})`)',
-    'm.type==="STRATUM_CONNECTED"?this.isConnected=!1,this.isSimulated=!1,(p=this.onStatusChange)==null||p.call(this,!1,`Bridge link open to ${o}:${d} - awaiting pool subscribe/authorize...`)')
+    'm.type==="STRATUM_CONNECTED"?(this.isConnected=!0,this.isSimulated=!1,(p=this.onStatusChange)==null||p.call(this,!0,`Stratum Connected (${o}:${d})`)',
+    'm.type==="STRATUM_CONNECTED"?(this.isConnected=!1,this.isSimulated=!1,(p=this.onStatusChange)==null||p.call(this,!1,`Bridge link open to ${o}:${d} - awaiting pool subscribe/authorize...`)')
 add("websocket: not connected until pool authorizes",
     'this.ws.onopen=()=>{var c;clearTimeout(d),this.isConnected=!0,this.isSimulated=!1,(c=this.onStatusChange)==null||c.call(this,!0,`Connected to ${this.config.name}`)',
     'this.ws.onopen=()=>{var c;clearTimeout(d),this.isConnected=!1,this.isSimulated=!1,(c=this.onStatusChange)==null||c.call(this,!1,`Socket open to ${this.config.name} - awaiting pool subscribe/authorize...`)')
@@ -84,7 +84,7 @@ add("disconnect resets simulation flag",
     'this.isConnected=!1,this.configureMsgId=null',
     'this.isConnected=!1,this.isSimulated=!1,this.configureMsgId=null')
 add("spv template log labelled",
-    '[SPV] Speculative Empty Block #${X+1} injected (3.125 BTC target). Mining header instantly while pool syncs.',
+    '[0.08ms SPV Pre-Miner] Injected Speculative Empty-Block template for Block #${X} (1.5s head-start!)',
     '[SIMULATION] Speculative local template for height ${X+1} injected. Its coinbase does not pay your wallet and it is not a pool job: shares on it are not submitted and cannot pay out.', "opt")
 
 # --- Shares: never fake acceptance ----------------------------------------
@@ -108,7 +108,7 @@ add("app: block counted only on real pool connection",
     'H.onBlockFound=({hashHex:X})=>{var Ce,Ue;if(!st.current)return;',
     'H.onBlockFound=({hashHex:X,jobId:_jid})=>{var Ce,Ue;if(!st.current)return;if(H.isSimulated||!H.isConnected||/^(spv_|boot_|sig_)/.test(String(_jid||""))){He({id:Date.now().toString(),timestamp:Date.now(),direction:"BLOCK",text:"[SIMULATION] Hash met the template target locally - not a pool block, not counted, no payout (no pool connection or local template)."});return}')
 addrx("jackpot simulator: no stats increment",
-      r'[A-Za-z_$][\w$]*\(([A-Za-z_$][\w$]*)=>\(\{\.\.\.\1,blocksFound:\1\.blocksFound\+1,bestDifficulty:Math\.max\(\1\.bestDifficulty,[0-9eE.+]+\}\)\),',
+      r'[A-Za-z_$][\w$]*\(([A-Za-z_$][\w$]*)=>\(\{\.\.\.\1,blocksFound:\1\.blocksFound\+1,bestDifficulty:Math\.max\(\1\.bestDifficulty,[0-9eE.+]+\)\}\)\),',
       '')
 add("jackpot simulator: log labelled",
     '[JACKPOT] Block found! Hash: ${k.substring(0,24)}... Reward: 3.125 BTC',
@@ -148,6 +148,10 @@ add("relay manual log honest",
 add("relay auto-routing wording honest", 'Predictive Auto-Routing',
     'Latency-probe ordering (does not route mining traffic)', "opt")
 
+addrx("relay eu name honest rx", r'name:"[^"]*Frankfurt[^"]*"', 'name:"Latency probe: mempool.space"', "opt")
+addrx("relay jitter honest rx", r'jitterMs:Math\.max\(1,Math\.round\(Math\.abs\([^)]*\)\*\.3\)\)', 'jitterMs:0', "opt")
+addrx("relay auto log honest rx", r'Relay auto-selected:[^`]*', 'Fastest latency probe - probe only, no mining relay connection', "opt")
+addrx("relay manual log honest rx", r'Manual relay selected:[^`]*', 'Latency probe selected - probe only, does not route mining traffic', "opt")
 # --- /api honesty in bundle messages ---------------------------------------
 add("vault: verify success before masking credentials",
     'h.provider!=="webpush"&&(await fetch("/api/webhook/vault",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vaultId:"default",provider:h.provider,webhookUrl:h.webhookUrl,telegramBotToken:h.telegramBotToken,telegramChatId:h.telegramChatId})}),g(!0));',
@@ -239,11 +243,11 @@ def main():
             continue
         html = path.read_text(encoding="utf-8")
         if "static-api.js" not in html:
-            anchor = '<script type="module" crossorigin src="./assets/index-BV1rm2xC.js"></script>'
+            anchor = '<script type="module" crossorigin src="/nerdminer-v2/assets/index-BV1rm2xC.js"></script>'
             if html.count(anchor) != 1:
                 print("ABORT, bundle script tag not found exactly once in", name)
                 return 1
-            html = html.replace(anchor, '<script src="./static-api.js"></script>' + chr(10) + "    " + anchor)
+            html = html.replace(anchor, '<script src="/nerdminer-v2/static-api.js"></script>' + chr(10) + "    " + anchor)
         pages[name] = html
     sw_path = ROOT / "sw.js"
     sw = sw_path.read_text(encoding="utf-8") if sw_path.exists() else ""

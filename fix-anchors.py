@@ -2,15 +2,15 @@
 import pathlib
 p = pathlib.Path('honesty-patch.py')
 s = p.read_text(encoding='utf-8')
-q = chr(92)  # backslash, avoids escape ambiguity
+q = chr(92)
 def rep(old, new):
     global s
     assert s.count(old) == 1, (old, s.count(old))
     s = s.replace(old, new)
-rep('m.type===' + q + '"STRATUM_CONNECTED' + q + '"?this.isConnected=!0',
-    'm.type===' + q + '"STRATUM_CONNECTED' + q + '"?(this.isConnected=!0')
-rep('m.type===' + q + '"STRATUM_CONNECTED' + q + '"?this.isConnected=!1',
-    'm.type===' + q + '"STRATUM_CONNECTED' + q + '"?(this.isConnected=!1')
+rep('m.type==="STRATUM_CONNECTED"?this.isConnected=!0',
+    'm.type==="STRATUM_CONNECTED"?(this.isConnected=!0')
+rep('m.type==="STRATUM_CONNECTED"?this.isConnected=!1',
+    'm.type==="STRATUM_CONNECTED"?(this.isConnected=!1')
 rep('[0-9eE.+]+' + q + '}' + q + ')' + q + '),',
     '[0-9eE.+]+' + q + ')' + q + '}' + q + ')' + q + '),')
 rep('[SPV] Speculative Empty Block #${X+1} injected (3.125 BTC target). Mining header instantly while pool syncs.',

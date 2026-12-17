@@ -35,11 +35,15 @@ language was changed; only status/log/message text inside existing UI state.
   already entered there; and verifies Hall-of-Fame headers with real
   in-browser SHA-256d. Credentials are never masked as "vaulted" unless a
   server actually confirms vaulting.
-- **Still needs owner/designer decisions:** relabelling or removing the
-  remaining presentational claims (quantum/yield multipliers, Stratum V2
-  badges, share-certificate proof hash, relay panel heading), resetting
+- **Still needs owner/designer decisions:** resetting
   historical local Valid Shares/Blocks counters that may include simulated
   shares, confirming `abdullah3df.github.io` in Firebase Auth authorized
   domains for Google sign-in, and choosing a WSS pool or bridge host for a
   provable live pool connection. A source rebuild is strongly recommended
   instead of further bundle patching.
+
+### Phase 2 - approved mining preview (2026-12-17)
+
+The approved mining preview was implemented (honesty-patch2.py, 108 audited bundle replacements): a SIMULATION bar when no pool is connected (no pool, no share submission, no payout); CPU temperature N/A instead of the invented 36 C; Quantum/yield, SV2, and Stratum Zero-Latency <1ms claims removed; the share certificate removed; Relay renamed Latency probes; the odds explainer no longer promises a 3.125 BTC prize. Functions, design, and languages preserved.
+
+Limits of the minified-build patch: the certificate functions remain as unreachable dead code; the Hall of Fame card still shows a stored verification label; the SIMULATION bar is in the main view only, not mini mode.

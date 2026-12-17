@@ -218,8 +218,8 @@ def main():
     p.rep('children:[d.temperatureC,"°C"]', 'children:"N/A"', 1, "temp display d")
     p.rep('["Fan: ",Math.min(100,Math.max(35,i.temperatureC+15)),"% (",3200+i.temperatureC*25," RPM)"]',
           '"Fan: N/A"', 1, "fan line")
-    p.rep('title:m==="ar"?"حرارة تقديرية (محاكاة برمجية)":"Estimated Temp (Software Model)"',
-          'title:m==="ar"?"حرارة المعالج غير متاحة في المتصفح":"Core temperature is not available in the browser"',
+    p.rep('==="ar"?"حرارة تقديرية (محاكاة برمجية)":"Estimated Temp (Software Model)"',
+          '==="ar"?"حرارة المعالج غير متاحة في المتصفح":"Core temperature is not available in the browser"',
           2, "temp title")
     p.rep('children:g?`${y.temperatureC}°C`:"OFF"', 'children:g?"N/A":"OFF"', 1, "core map temp")
     p.rep("Yn=Ms?Math.max(34,Math.round(on+$l+($n>90?3:-2))):32", "Yn=null", 1, "per-core temp Yn")
@@ -237,10 +237,10 @@ def main():
     p.rep('children:[Ne,"x EFFECTIVE YIELD"]', 'children:"Local heuristic"', 1, "yield badge")
     p.rep('M==="ar"?"محرك التقارب الكمومي":"Quantum Attractor"',
           'M==="ar"?"محرّك Nonce":"Nonce Attractor"', 1, "Me quantum label")
-    p.rep('M==="ar"?"قفزة Weyl φ + AsicBoost":"Weyl φ + 4X AsicBoost"',
+    p.rep('M==="ar"?"قفز Weyl φ + AsicBoost":"Weyl φ + 4X AsicBoost"',
           'M==="ar"?"قفزات Weyl φ + AsicBoost":"Weyl φ steps + AsicBoost"', 1, "Me quantum sublabel")
     p.rep('badge:"10x YIELD"', 'badge:"Local"', 1, "Me quantum badge")
-    tern(p, "Execute Quantum Vector Jump", "تنفيذ قفزة Nonce", "Execute Nonce Jump", "quantum jump button")
+    tern(p, "⚡ Execute Quantum Vector Jump", "⚡ تنفيذ قفزة Nonce", "⚡ Execute Nonce Jump", "quantum jump button")
     tern(p, "Inject 0.08ms Speculative Empty-Block Template", "حقن قالب كتلة فارغة استباقية",
          "Inject Speculative Empty-Block Template", "SPV title")
     tern(p, "SPV Empty Block Injected!", "حقن قالب كتلة فارغة SPV", "Inject SPV Empty Block", "SPV label")
@@ -256,7 +256,7 @@ def main():
     p.rep('stratumProtocol:"v2"', 'stratumProtocol:"v1"', 1, "stats protocol")
     p.rep('rs?"🔒 WAKE-LOCK · SV2":"⚡ SAB · SV2"', 'rs?"🔒 WAKE-LOCK":"⚡ SAB"', 1, "wake-lock badge")
     p.rep('⚡ Protocol switched to Stratum ${o.toUpperCase()} (${o==="v2"?"Binary Header-Only Channel · -72% Frame Overhead":"JSON-RPC Legacy"})',
-          'Protocol mode set to Stratum ${o.toUpperCase()} (JSON-RPC framing; no SV2 binary channel in this browser client)',
+          'Protocol mode set to Stratum ${o.toUpperCase()} (JSON-RPC framing; no Stratum v2 binary channel in this browser client)',
           1, "protocol switch log")
     p.rep('c==="ar"?"3. التعدين الاستباقي + Stratum V2":"3. 0ms Empty-Block + Stratum V2"',
           'c==="ar"?"3. التعدين الاستباقي + Stratum":"3. Empty-Block + Stratum"', 1, "Learn card title")
@@ -265,14 +265,16 @@ def main():
           "Reduces wasted stale hashing rounds via SharedArrayBuffer atomic abort and Stratum framing.", 1, "Learn body EN")
     p.rep("يلغي الحصص التالفة (Stale Shares) عبر الإلغاء الذري في SharedArrayBuffer خلال 0.001ms فور صدور كتلة جديدة على الشبكة.",
           "يقلل الحصص التالفة (Stale Shares) عبر الإلغاء الذري في SharedArrayBuffer فور صدور كتلة جديدة على الشبكة.", 1, "Learn body AR")
-    tern(p, "Lock-Free Zero-Latency Job Switching", "استراتيجية التبديل (Atomic Clean Jobs)", "Lock-Free Job Switching", "Learn zero-latency title")
+    p.rep_re(r'"[^"]*":"Lock-Free Zero-Latency Job Switching"', '"استراتيجية التبديل (Atomic Clean Jobs)":"Lock-Free Job Switching"', 1, "Learn zero-latency title")
     p.rep('"< 0.5 ms Latency"', '"Job Switch"', 1, "Learn latency badge")
     p.rep('b?"تخطي القديم":"Zero-Lag"', 'b?"تبديل المهمة":"Job Switch"', 1, "Learn zero-lag tab")
     p.rep('"< 1 ms Route"', '"Fast Route"', 1, "relay route badge")
     p.rep("Zero-Latency Job Switch in ", "Job Switch in ", 1, "job switch log")
+    p.rep(" in <1ms.", ".", 1, "job switch <1ms log")
+    p.rep("<1ms SWITCH", "Job Switch", 1, "matrix <1ms badge")
     p.rep('"< 1ms Switch"', "i.cleanJobsCount", 1, "stat card value")
     p.ve("zeroLatencySync", {
-        "en": ("Stratum Zero Latency", "Clean Job Switches"),
+        "en": ("Stratum Zero-Latency", "Clean Job Switches"),
         "ar": (None, "تبديلات مهام نظيفة"),
         "es": ("Sincronización Cero Latencia", "Cambios de trabajo limpios"),
         "de": ("Stratum Null-Latenz", "Saubere Jobwechsel"),
@@ -282,6 +284,12 @@ def main():
     p.rep('"Zero-Lag CleanJob Dispatch"', '"CleanJob Dispatch"', 1, "Zero-Lag CleanJob")
     p.rep(" (Zero-Lag):", ":", 1, "Zero-Lag label suffix")
     p.rep("Predictive Auto-Route: Fast-path switched from ", "Latency probe: switched from ", 1, "relay switch log")
+    p.rep("Global Multi-Relay Latency Matrix", "Global Latency Probe Matrix", 1, "relay matrix heading")
+    p.rep("Manual Relay Mode Selected.", "Manual Latency Probe Mode Selected.", 1, "manual relay mode")
+    p.rep('"Multi-Relay"', '"Latency Probes"', 1, "multi-relay label")
+    p.rep("Relay Strategy:", "Probe Strategy:", 1, "relay strategy label")
+    p.rep("Stratum Relay Rerouting Alert", "Stratum Latency Probe Rerouting Alert", 1, "relay rerouting alert")
+    p.rep("Stratum Multi-Relay switched to ", "Latency probe switched to ", 1, "multi-relay switch log")
 
     # ---- Share certificate (Gw panel) ----
     p.rep('M==="ar"?"شهادة الصعوبة و Nonce":"Share Proof & Nonce Map"',
@@ -291,11 +299,9 @@ def main():
     p.rep('badge:"PNG Proof"', 'badge:"32-Bit"', 1, "Me cert badge")
     tern(p, "4. Cryptographic Share Proof PNG Generator & 32-Bit Nonce Coverage Map",
          "خريطة تغطية Nonce 32-بت", "32-Bit Nonce Coverage Map", "Gw heading")
-    tern(p, "Download a verifiable high-resolution PNG proof card or anchor your best share to your Google Cloud profile.",
-         "خريطة تغطية Nonce المحلية حسب أعلى صعوبة — عرض محلي فقط وليست إثباتاً لأي حصة.",
-         "Live 32-bit nonce coverage by best difficulty — local display only, not proof of any share.", "Gw subtitle")
+    p.rep_re(r'"[^"]*":"Download a verifiable high-resolution PNG proof card or anchor your best share to your Google Cloud profile"', '"خريطة تغطية Nonce المحلية حسب أعلى صعوبة — عرض محلي فقط وليست إثباتاً لأي حصة.":"Live 32-bit nonce coverage by best difficulty — local display only, not proof of any share."', 1, "Gw subtitle")
     # delete the certificate button row, then the cloud-anchor success message
-    p.delete_jsx('a.jsxs("div",{className:"flex flex-wrap items-center gap-2"',
+    p.delete_jsx('a.jsxs("div",{className:"flex flex-wrap items-center gap-2",children:[u&&a.jsxs("button",{type:"button",onClick:k',
                  "Save Proof to Cloud", "Gw cert button row")
     p.delete_jsx_by_anchor("Cryptographic share certificate anchored", 'a.jsxs("div"',
                            "Gw cert success message", include_condition=True)
@@ -306,10 +312,8 @@ def main():
     p.rep("Sign in with Google to sync mining telemetry & share certificates",
           "Sign in with Google to sync mining telemetry", 1, "Google sign-in title")
     # Hall of Fame: drop "Proof" wording (its card renders stored entry data)
-    tern(p, "Persistent Firestore PoW Hall of Fame + PNG Proof Card",
+    tern(p, "Persistent Firestore PoW Hall of Fame + Shareable PNG Proof Cards",
          "لوحة الشرف الدائمة على Firestore", "Persistent Firestore PoW Hall of Fame", "HoF subtitle")
-    p.rep_re(r'("[^\"]*PoW Hall of Fame \+) Shareable PNG Proof Cards"',
-             lambda m: m.group(1) + ' Shareable PNG Cards"', 1, "HoF heading")
     p.rep("permanent Firestore persistence & PNG Proof Cards",
           "permanent Firestore persistence & shareable PNG cards", 1, "HoF description")
     p.rep("Generate Shareable PNG Proof Card", "Generate Shareable PNG Card", 1, "HoF PNG button title")
@@ -368,7 +372,7 @@ def main():
 
     # ---- FAQ / 3.125 BTC: no promised prize ----
     p.rep("you win the entire block reward (", "a solo miner who finds a block receives the full block reward (", 1, "T4 EN promise")
-    p.rep("(3.125 BTC) directly to your payout address.", "(3.125 BTC) at their payout address — finding a block at browser hashrate is extremely unlikely.", 1, "T4 EN payout")
+    p.rep(") directly to your payout address.", ") at their payout address — finding a block at browser hashrate is extremely unlikely.", 1, "T4 EN payout")
     p.rep("فستحصل على مكافأة الكتلة بالكامل (", "فسيحصل المعدّن المنفرد الذي يجد كتلة على مكافأة الكتلة بالكامل (", 1, "T4 AR promise")
     p.rep(") مباشرة في محفظتك.", ") في محفظته — لكن العثور على كتلة بهذه القوة الحاسوبية غير مرجّح للغاية.", 1, "T4 AR payout")
     p.rep("Upon finding a block, the Coinbase transaction pays the full 3.125 BTC + tx fees directly to this target address without intermediaries.",

@@ -1,22 +1,26 @@
-# Temporary diagnostic: print exact bundle contexts for failed patch anchors.
+# Temporary diagnostic v2: exact contexts, all occurrences.
 import pathlib
 s = pathlib.Path('assets/index-BV1rm2xC.js').read_text(encoding='utf-8')
-def show(label, needle, before=80, after=420):
-    i = s.find(needle)
-    print('===', label, 'count', s.count(needle), 'at', i)
-    if i >= 0:
+def show(label, needle, before=60, after=340):
+    print('===', label, repr(needle), 'count', s.count(needle))
+    start = 0
+    for _ in range(4):
+        i = s.find(needle, start)
+        if i < 0:
+            break
         print(repr(s[max(0, i-before):i+after]))
-show('tryWS', 'tryWebSocket(')
-show('onopen', 'this.ws.onopen')
-show('authorize', 'authorizeMsgId')
-show('stratum-error', 'Stratum error')
-show('ping', 'lastPingSentTime')
-show('template-log', 'New Mainnet Block Candidate')
-show('spv', 'Speculative')
-show('sig', 'injected signature')
-show('fullblock', 'isFullBlock')
-show('jackpot-stats', '10845')
-show('jackpot-log', 'JACKPOT')
-show('relay', 'eu-fra')
-show('relay-log', 'Auto-Routing')
-show('relay-selected', 'auto-selected')
+        start = i + len(needle)
+show('tryWSdef', 'tryWebSocket(o){')
+show('ws-established', 'WebSocket established')
+show('authorized', 'authorized')
+show('shareids', 'shareMsgIds.has')
+show('pingcalc', 'pingMs=Math')
+show('spvjob', 'spv_')
+show('sigjob', 'sig_')
+show('scriptsig', 'scriptSig')
+show('blocksplus', 'blocksFound+1')
+show('blockfoundlog', 'Block found')
+show('relayendpoint', 'relay.nerdminer')
+show('successrate', 'successRate')
+show('autorouting', 'Auto-Routing enabled')
+show('selected', 'selected:')

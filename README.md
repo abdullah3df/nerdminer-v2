@@ -47,3 +47,5 @@ language was changed; only status/log/message text inside existing UI state.
 The approved mining preview was implemented (honesty-patch2.py, 108 audited bundle replacements): a SIMULATION bar when no pool is connected (no pool, no share submission, no payout); CPU temperature N/A instead of the invented 36 C; Quantum/yield, SV2, and Stratum Zero-Latency <1ms claims removed; the share certificate removed; Relay renamed Latency probes; the odds explainer no longer promises a 3.125 BTC prize. Functions, design, and languages preserved.
 
 Limits of the minified-build patch: the certificate functions remain as unreachable dead code; the Hall of Fame card still shows a stored verification label; the SIMULATION bar is in the main view only, not mini mode.
+
+Follow-up (live verification, 2026-12-17): the Stratum V2 Binary chip now reads Stratum JSON-RPC, and the Pre-Mine Empty Block button no longer claims (0ms) in English or Arabic.
